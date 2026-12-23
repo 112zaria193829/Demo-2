@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#1a1a1a">
+  <title>介面模擬</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: "Noto Serif TC", "DFKai-SB", "標楷體", serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background-color: #00e600;
+      transition: background-color 0.2s ease;
+    }
+
+    /* 解鎖狀態背景 */
+    body.unlocked {
+      background-color: #e0e0e0;
+    }
+
+    /* 1. 頂部黑底欄 */
+    .top-bar {
+      background-color: #1a1a1a;
+      color: #ffffff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 18px;
+      font-size: 18px;
+      font-weight: bold;
+    }
+
+    .top-bar .menu-btn {
+      font-size: 16px;
+      font-weight: normal;
+    }
+
+    /* 2. 主畫面內容 */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 24px 18px;
+    }
+
+    .status-text {
+      color: #006600;
+      font-size: 18px;
+      font-weight: bold;
+      margin-bottom: 14px;
+    }
+
+    body.unlocked .status-text {
+      color: #cc0000;
+    }
+
+    .location-title {
+      color: #000000;
+      font-size: 62px;
+      font-weight: bold;
+      line-height: 1.1;
+      letter-spacing: 6px;
+      margin-bottom: 14px;
+    }
+
+    .clock {
+      color: #006600;
+      font-size: 28px;
+      font-weight: bold;
+      font-family: "Courier New", monospace;
+      margin-bottom: 26px;
+    }
+
+    body.unlocked .clock {
+      color: #333333;
+    }
+
+    /* 按鈕樣式 */
+    .action-btn {
+      width: 100%;
+      max-width: 340px;
+      height: 52px;
+      border-radius: 4px;
+      border: 1px solid #b0b0b0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      font-size: 19px;
+      font-weight: bold;
+      color: #000000;
+      cursor: pointer;
+      margin-bottom: 12px;
+      font-family: inherit;
+    }
+
+    .btn-lock {
+      background-color: #a8f5a8;
+    }
+
+    .btn-unlock {
+      background-color: #a8f5a8;
+    }
+
+    body.unlocked .btn-lock {
+      background-color: #f0f0f0;
+    }
+
+    .dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 1.5px solid #000000;
+      display: inline-block;
+    }
+
+    .dot-green {
+      background-color: #00e600;
+    }
+
+    .dot-red {
+      background-color: #ff1a1a;
+    }
+
+    /* 3. 中間白色管制標籤卡片 */
+    .badge-card {
+      width: 100%;
+      max-width: 320px;
+      background-color: #ffffff;
+      border: 1.5px solid #666666;
+      border-radius: 12px;
+      padding: 16px 14px;
+      text-align: center;
+      margin-top: 26px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    }
+
+    .badge-line {
+      font-size: 19px;
+      font-weight: bold;
+      color: #000000;
+      letter-spacing: 1px;
+      line-height: 1.5;
+    }
+
+    .badge-code {
+      font-size: 28px;
+      font-weight: bold;
+      color: #000000;
+      letter-spacing: 1.5px;
+      margin-top: 4px;
+      font-family: Arial, sans-serif;
+    }
+
+    /* 4. 底部三行文字 */
+    .footer {
+      margin-top: auto;
+      padding-top: 28px;
+      text-align: center;
+      color: #006600;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    body.unlocked .footer {
+      color: #555555;
+    }
+
+    .footer .warning {
+      color: #cc0000;
+      font-weight: bold;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <span>國軍 MDM V9.1</span>
+    <span class="menu-btn">系統選單</span>
+  </div>
+
+  <div class="main">
+    <div class="status-text" id="statusText">已上鎖，可進入中正嶺</div>
+    <div class="location-title">中正嶺</div>
+    <div class="clock" id="clock">115/12/23 13:00:00</div>
+
+    <button class="action-btn btn-lock" onclick="setLocked(true)">
+      <span class="dot dot-green"></span>
+      <span>上鎖：進入管制模式</span>
+    </button>
+
+    <button class="action-btn btn-unlock" onclick="setLocked(false)">
+      <span class="dot dot-red"></span>
+      <span>解鎖：離開管制模式</span>
+    </button>
+
+    <div class="badge-card">
+      <div class="badge-line">國軍營內民用通信</div>
+      <div class="badge-line">資訊器材管制標籤</div>
+      <div class="badge-code">C228934343</div>
+    </div>
+
+    <div class="footer">
+      <div>上鎖時間：12/20 19:15:20</div>
+      <div>設定檔：V07 (07/25 10:31:21)</div>
+      <div class="warning">仿冒必究</div>
+    </div>
+  </div>
+
+  <script>
+    function pad(n) {
+      return n < 10 ? '0' + n : n;
+    }
+
+    function updateClock() {
+      const now = new Date();
+      const rocYear = now.getFullYear() - 1911;
+      const month = pad(now.getMonth() + 1);
+      const day = pad(now.getDate());
+      const hours = pad(now.getHours());
+      const minutes = pad(now.getMinutes());
+      const seconds = pad(now.getSeconds());
+      document.getElementById('clock').textContent =
+        `${rocYear}/${month}/${day} ${hours}:${minutes}:${seconds}`;
+    }
+
+    function setLocked(locked) {
+      const statusText = document.getElementById('statusText');
+      if (locked) {
+        document.body.classList.remove('unlocked');
+        statusText.textContent = '已上鎖，可進入中正嶺';
+      } else {
+        document.body.classList.add('unlocked');
+        statusText.textContent = '未上鎖，禁止進入';
+      }
+    }
+
+    updateClock();
+    setInterval(updateClock, 1000);
+  </script>
+
+</body>
+</html>
