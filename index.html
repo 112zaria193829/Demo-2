@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#1a1a1a">
+  <title>國軍 MDM V9.1</title>
+  <!-- 輕量 QR Code 產生函式庫 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: "Noto Serif TC", "DFKai-SB", "標楷體", serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background-color: #00e600;
+      transition: background-color 0.2s ease;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* 解鎖狀態背景 */
+    body.unlocked {
+      background-color: #e0e0e0;
+    }
+
+    /* 1. 頂部黑底欄 */
+    .top-bar {
+      background-color: #1a1a1a;
+      color: #ffffff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 18px;
+      font-size: 18px;
+      font-weight: bold;
+      position: relative;
+      z-index: 20;
+    }
+
+    .top-bar .version-title {
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+
+    .top-bar .menu-btn {
+      font-size: 17px;
+      font-weight: normal;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+
+    /* 右上角下拉選單 */
+    .dropdown-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+    }
+
+    .dropdown-backdrop.show {
+      display: block;
+    }
+
+    .dropdown-menu {
+      display: none;
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: 58%;
+      max-width: 260px;
+      background-color: #ffffff;
+      box-shadow: -2px 4px 14px rgba(0, 0, 0, 0.28);
+      z-index: 50;
+      padding: 6px 0;
+    }
+
+    .dropdown-menu.show {
+      display: block;
+    }
+
+    .dropdown-item {
+      padding: 16px 20px;
+      font-size: 17px;
+      color: #111111;
+      font-weight: 500;
+      cursor: pointer;
+      letter-spacing: 0.5px;
+    }
+
+    .dropdown-item:active {
+      background-color: #eeeeee;
+    }
+
+    /* 2. 主畫面內容 */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 24px 18px;
+    }
+
+    .status-text {
+      color: #006600;
+      font-size: 18px;
+      font-weight: bold;
+      margin-bottom: 14px;
+    }
+
+    body.unlocked .status-text {
+      color: #cc0000;
+    }
+
+    .location-title {
+      color: #000000;
+      font-size: 62px;
+      font-weight: bold;
+      line-height: 1.1;
+      letter-spacing: 6px;
+      margin-bottom: 14px;
+    }
+
+    .clock {
+      color: #006600;
+      font-size: 28px;
+      font-weight: bold;
+      font-family: "Courier New", monospace;
+      margin-bottom: 26px;
+    }
+
+    body.unlocked .clock {
+      color: #333333;
+    }
+
+    /* 按鈕樣式 */
+    .action-btn {
+      width: 100%;
+      max-width: 340px;
+      height: 52px;
+      border-radius: 4px;
+      border: 1px solid #b0b0b0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      font-size: 19px;
+      font-weight: bold;
+      color: #000000;
+      cursor: pointer;
+      margin-bottom: 12px;
+      font-family: inherit;
+    }
+
+    .btn-lock,
+    .btn-unlock {
+      background-color: #a8f5a8;
+    }
+
+    body.unlocked .btn-lock {
+      background-color: #f0f0f0;
+    }
+
+    .dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 1.5px solid #000000;
+      display: inline-block;
+    }
+
+    .dot-green {
+      background-color: #00e600;
+    }
+
+    .dot-red {
+      background-color: #ff1a1a;
+    }
+
+    /* 3. 中間白色管制標籤卡片（可點擊） */
+    .badge-card {
+      width: 100%;
+      max-width: 320px;
+      background-color: #ffffff;
+      border: 1.5px solid #666666;
+      border-radius: 12px;
+      padding: 16px 14px;
+      text-align: center;
+      margin-top: 26px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+      cursor: pointer;
+    }
+
+    .badge-card:active {
+      transform: scale(0.985);
+    }
+
+    .badge-line {
+      font-size: 19px;
+      font-weight: bold;
+      color: #000000;
+      letter-spacing: 1px;
+      line-height: 1.5;
+    }
+
+    .badge-code {
+      font-size: 28px;
+      font-weight: bold;
+      color: #000000;
+      letter-spacing: 1.5px;
+      margin-top: 4px;
+      font-family: Arial, sans-serif;
+    }
+
+    /* 4. 底部三行文字 */
+    .footer {
+      margin-top: auto;
+      padding-top: 28px;
+      text-align: center;
+      color: #006600;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .footer .lock-time-row {
+      cursor: pointer;
+      padding: 2px 6px;
+    }
+
+    body.unlocked .footer {
+      color: #555555;
+    }
+
+    .footer .warning {
+      color: #cc0000;
+      font-weight: bold;
+      font-size: 12px;
+    }
+
+    /* 5. 共用對話框遮罩 */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background-color: rgba(0, 0, 0, 0.5);
+      z-index: 60;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .modal-overlay.show {
+      display: flex;
+    }
+
+    .dialog-box {
+      width: 100%;
+      max-width: 330px;
+      background-color: #ffffff;
+      border-radius: 3px;
+      padding: 22px 24px 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .dialog-title {
+      font-size: 20px;
+      font-weight: bold;
+      color: #000000;
+      margin-bottom: 14px;
+    }
+
+    .dialog-msg {
+      font-size: 16px;
+      color: #222222;
+      margin-bottom: 34px;
+      line-height: 1.5;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+      text-align: left;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 14px;
+      color: #333333;
+      margin-bottom: 6px;
+      font-weight: bold;
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 9px 10px;
+      font-size: 16px;
+      border: 1px solid #999999;
+      border-radius: 4px;
+      font-family: Arial, sans-serif;
+      color: #000000;
+      user-select: text;
+    }
+
+    .mini-btn {
+      margin-top: 6px;
+      background-color: #eeeeee;
+      border: 1px solid #bbbbbb;
+      border-radius: 4px;
+      padding: 4px 10px;
+      font-size: 13px;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .dialog-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+    }
+
+    .dialog-actions-right {
+      display: flex;
+      gap: 20px;
+    }
+
+    .dialog-btn {
+      background: none;
+      border: none;
+      color: #00796b;
+      font-size: 15px;
+      font-weight: bold;
+      font-family: inherit;
+      cursor: pointer;
+      padding: 8px 4px;
+    }
+
+    /* QR Code 顯示視窗 */
+    .qr-box {
+      width: 100%;
+      max-width: 310px;
+      background-color: #ffffff;
+      border-radius: 6px;
+      padding: 22px 20px 16px;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .qr-title {
+      font-size: 19px;
+      font-weight: bold;
+      color: #000000;
+      margin-bottom: 14px;
+    }
+
+    #qrcode-container {
+      display: flex;
+      justify-content: center;
+      margin: 12px 0 14px;
+    }
+
+    .qr-meta {
+      font-size: 14px;
+      color: #444444;
+      margin-bottom: 16px;
+      font-family: Arial, sans-serif;
+    }
+
+    .qr-close-btn {
+      background-color: #00796b;
+      color: #ffffff;
+      border: none;
+      border-radius: 4px;
+      padding: 9px 24px;
+      font-size: 15px;
+      font-family: inherit;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 頂部黑底欄（點擊左側可編輯版本號） -->
+  <div class="top-bar">
+    <span class="version-title" id="versionTitle" onclick="openSettingsModal()">國軍 MDM V9.1</span>
+    <span class="menu-btn" onclick="toggleMenu()">系統選單</span>
+  </div>
+
+  <!-- 右上角下拉選單 -->
+  <div class="dropdown-backdrop" id="menuBackdrop" onclick="closeMenu()"></div>
+  <div class="dropdown-menu" id="dropdownMenu">
+    <div class="dropdown-item" onclick="menuAction('lock')">【上鎖】</div>
+    <div class="dropdown-item" onclick="menuAction('unlock')">【解鎖】</div>
+    <div class="dropdown-item" onclick="menuAction('紀錄')">【紀錄】</div>
+    <div class="dropdown-item" onclick="menuAction('註冊與版本檢查更新')">【註冊與版本檢查更新】</div>
+    <div class="dropdown-item" onclick="menuAction('settings')">【設定】</div>
+    <div class="dropdown-item" onclick="menuAction('APP下載')">【APP下載】</div>
+    <div class="dropdown-item" onclick="menuAction('資訊')">【資訊】</div>
+    <div class="dropdown-item" onclick="menuAction('其他')">【其他】</div>
+  </div>
+
+  <!-- 主畫面 -->
+  <div class="main">
+    <div class="status-text" id="statusText">已上鎖，可進入中正嶺</div>
+    <div class="location-title">中正嶺</div>
+    <div class="clock" id="clock">115/12/23 13:00:00</div>
+
+    <button class="action-btn btn-lock" onclick="setLocked(true)">
+      <span class="dot dot-green"></span>
+      <span>上鎖：進入管制模式</span>
+    </button>
+
+    <button class="action-btn btn-unlock" onclick="setLocked(false)">
+      <span class="dot dot-red"></span>
+      <span>解鎖：離開管制模式</span>
+    </button>
+
+    <!-- 白色管制標籤（點擊跳出產生 QR Code 提示） -->
+    <div class="badge-card" onclick="openQrDialog()">
+      <div class="badge-line">國軍營內民用通信</div>
+      <div class="badge-line">資訊器材管制標籤</div>
+      <div class="badge-code">C228934343</div>
+    </div>
+
+    <div class="footer">
+      <div class="lock-time-row" onclick="openSettingsModal()">上鎖時間：<span id="lockTimeDisplay">12/20 19:15:20</span></div>
+      <div>設定檔：V07 (07/25 10:31:21)</div>
+      <div class="warning">仿冒必究</div>
+    </div>
+  </div>
+
+  <!-- 設定視窗：調整版本號與上鎖時間 -->
+  <div class="modal-overlay" id="settingsModal" onclick="closeSettingsBackdrop(event)">
+    <div class="dialog-box">
+      <div class="dialog-title">設定</div>
+      <div class="form-group">
+        <label for="versionInput">左上角版本（例如 V9.1）</label>
+        <input type="text" id="versionInput" class="form-input" placeholder="V9.1">
+      </div>
+      <div class="form-group">
+        <label for="lockTimeInput">上鎖時間（MM/DD HH:MM:SS）</label>
+        <input type="text" id="lockTimeInput" class="form-input" placeholder="12/20 19:15:20">
+        <button type="button" class="mini-btn" onclick="fillCurrentLockTime()">帶入現在時間</button>
+      </div>
+      <div class="dialog-actions">
+        <button class="dialog-btn" onclick="hideSettingsModal()">取消</button>
+        <div class="dialog-actions-right">
+          <button class="dialog-btn" onclick="saveSettings()">儲存</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 提示對話框：選擇產生 QR Code 類型 -->
+  <div class="modal-overlay" id="qrSelectModal" onclick="closeQrDialog(event)">
+    <div class="dialog-box">
+      <div class="dialog-title">提示</div>
+      <div class="dialog-msg">請選擇產生QR Code類型。</div>
+      <div class="dialog-actions">
+        <button class="dialog-btn" onclick="hideQrSelect()">取消</button>
+        <div class="dialog-actions-right">
+          <button class="dialog-btn" onclick="generateQR('離開營區')">離開營區</button>
+          <button class="dialog-btn" onclick="generateQR('進入營區')">進入營區</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- QR Code 顯示視窗 -->
+  <div class="modal-overlay" id="qrShowModal" onclick="closeQrShow(event)">
+    <div class="qr-box">
+      <div class="qr-title" id="qrModalTitle">進入營區 QR Code</div>
+      <div id="qrcode-container"></div>
+      <div class="qr-meta" id="qrModalMeta">C228934343</div>
+      <button class="qr-close-btn" onclick="hideQrShow()">關閉</button>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_VERSION = 'V9.1';
+    const DEFAULT_LOCK_TIME = '12/20 19:15:20';
+
+    function pad(n) {
+      return n < 10 ? '0' + n : n;
+    }
+
+    function formatShortNow() {
+      const now = new Date();
+      return `${pad(now.getMonth() + 1)}/${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+    }
+
+    function updateClock() {
+      const now = new Date();
+      const rocYear = now.getFullYear() - 1911;
+      const month = pad(now.getMonth() + 1);
+      const day = pad(now.getDate());
+      const hours = pad(now.getHours());
+      const minutes = pad(now.getMinutes());
+      const seconds = pad(now.getSeconds());
+      document.getElementById('clock').textContent =
+        `${rocYear}/${month}/${day} ${hours}:${minutes}:${seconds}`;
+    }
+
+    function loadSettings() {
+      const savedVersion = localStorage.getItem('mdm_version') || DEFAULT_VERSION;
+      const savedLockTime = localStorage.getItem('mdm_lock_time') || DEFAULT_LOCK_TIME;
+      document.getElementById('versionTitle').textContent = `國軍 MDM ${savedVersion}`;
+      document.title = `國軍 MDM ${savedVersion}`;
+      document.getElementById('lockTimeDisplay').textContent = savedLockTime;
+    }
+
+    function openSettingsModal() {
+      const currentVersion = localStorage.getItem('mdm_version') || DEFAULT_VERSION;
+      const currentLockTime = localStorage.getItem('mdm_lock_time') || DEFAULT_LOCK_TIME;
+      document.getElementById('versionInput').value = currentVersion;
+      document.getElementById('lockTimeInput').value = currentLockTime;
+      document.getElementById('settingsModal').classList.add('show');
+    }
+
+    function hideSettingsModal() {
+      document.getElementById('settingsModal').classList.remove('show');
+    }
+
+    function closeSettingsBackdrop(e) {
+      if (e.target.id === 'settingsModal') hideSettingsModal();
+    }
+
+    function fillCurrentLockTime() {
+      document.getElementById('lockTimeInput').value = formatShortNow();
+    }
+
+    function saveSettings() {
+      const newVersion = document.getElementById('versionInput').value.trim() || DEFAULT_VERSION;
+      const newLockTime = document.getElementById('lockTimeInput').value.trim() || DEFAULT_LOCK_TIME;
+      localStorage.setItem('mdm_version', newVersion);
+      localStorage.setItem('mdm_lock_time', newLockTime);
+      loadSettings();
+      hideSettingsModal();
+    }
+
+    function setLocked(locked) {
+      const statusText = document.getElementById('statusText');
+      if (locked) {
+        document.body.classList.remove('unlocked');
+        statusText.textContent = '已上鎖，可進入中正嶺';
+      } else {
+        document.body.classList.add('unlocked');
+        statusText.textContent = '未上鎖，禁止進入';
+      }
+    }
+
+    /* 右上角選單開關 */
+    function toggleMenu() {
+      document.getElementById('dropdownMenu').classList.toggle('show');
+      document.getElementById('menuBackdrop').classList.toggle('show');
+    }
+
+    function closeMenu() {
+      document.getElementById('dropdownMenu').classList.remove('show');
+      document.getElementById('menuBackdrop').classList.remove('show');
+    }
+
+    function menuAction(action) {
+      closeMenu();
+      if (action === 'lock') {
+        setLocked(true);
+      } else if (action === 'unlock') {
+        setLocked(false);
+      } else if (action === 'settings') {
+        openSettingsModal();
+      }
+    }
+
+    /* QR Code 選擇視窗 */
+    function openQrDialog() {
+      document.getElementById('qrSelectModal').classList.add('show');
+    }
+
+    function hideQrSelect() {
+      document.getElementById('qrSelectModal').classList.remove('show');
+    }
+
+    function closeQrDialog(e) {
+      if (e.target.id === 'qrSelectModal') hideQrSelect();
+    }
+
+    /* 產生並顯示 QR Code */
+    function generateQR(type) {
+      hideQrSelect();
+      const nowTime = document.getElementById('clock').textContent;
+      const payload = `MDM|${type}|C228934343|${nowTime}`;
+      document.getElementById('qrModalTitle').textContent = `${type} QR Code`;
+      document.getElementById('qrModalMeta').textContent = `C228934343 ｜ ${nowTime}`;
+
+      const container = document.getElementById('qrcode-container');
+      container.innerHTML = '';
+      new QRCode(container, {
+        text: payload,
+        width: 200,
+        height: 200,
+        colorDark: '#000000',
+        colorLight: '#ffffff'
+      });
+
+      document.getElementById('qrShowModal').classList.add('show');
+    }
+
+    function hideQrShow() {
+      document.getElementById('qrShowModal').classList.remove('show');
+    }
+
+    function closeQrShow(e) {
+      if (e.target.id === 'qrShowModal') hideQrShow();
+    }
+
+    loadSettings();
+    updateClock();
+    setInterval(updateClock, 1000);
+  </script>
+
+</body>
+</html>
